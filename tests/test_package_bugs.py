@@ -1,7 +1,9 @@
+import io
 import json
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from openbugcve import get_open_bugs, save_package_bugs
@@ -118,6 +120,28 @@ class PackageBugsTests(unittest.TestCase):
                 )
                 with open("package_bugs.json", encoding="utf-8") as file:
                     self.assertEqual(json.load(file), self.data)
+            finally:
+                os.chdir(original_directory)
+
+    @patch("openbugcve.requests.get")
+    @patch("sys.argv", ["openbugcve", "open-package"])
+    def test_main_prints_filtered_package_when_package_name_is_given(self, get):
+        original_directory = os.getcwd()
+        with tempfile.TemporaryDirectory() as directory:
+            try:
+                os.chdir(directory)
+                with open("package_bugs.json", "w", encoding="utf-8") as file:
+                    json.dump(self.data, file)
+                from openbugcve import main
+
+                stdout = io.StringIO()
+                with redirect_stdout(stdout):
+                    main()
+
+                self.assertEqual(
+                    stdout.getvalue().strip(),
+                    '{"open-package": {"CVE-2024-1234": {"description": "Open issue", "releases": {"stable": {"status": "resolved"}, "testing": {"status": "open"}}}}}',
+                )
             finally:
                 os.chdir(original_directory)
 
