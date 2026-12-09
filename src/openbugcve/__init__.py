@@ -23,9 +23,12 @@ def _get_open_cves(package_data: dict[str, Any]) -> dict[str, Any]:
     return open_cves
 
 
-def save_package_bugs(url: str = TRACKER_URL, path: str | Path = PACKAGE_BUGS_PATH) -> dict[str, Any]:
+def save_package_bugs(
+    url: str = TRACKER_URL,
+    path: str | Path = PACKAGE_BUGS_PATH,
+) -> dict[str, Any]:
     """Download the Debian security tracker JSON and save it locally."""
-    response = requests.get(url)
+    response = requests.get(url, timeout=30)
     response.raise_for_status()
     package_bugs = response.json()
     with Path(path).open("w", encoding="utf-8") as file:
@@ -33,14 +36,20 @@ def save_package_bugs(url: str = TRACKER_URL, path: str | Path = PACKAGE_BUGS_PA
     return package_bugs
 
 
-def get_open_bugs(package_name: str | None = None, path: str | Path = PACKAGE_BUGS_PATH) -> dict[str, dict[str, Any]]:
+def get_open_bugs(
+    package_name: str | None = None, path: str | Path = PACKAGE_BUGS_PATH
+) -> dict[str, dict[str, Any]]:
     """Read saved tracker data and return packages with at least one open issue."""
     with Path(path).open(encoding="utf-8") as file:
         data = json.load(file)
 
     if package_name is not None:
         package_data = data.get(package_name, {})
-        return {package_name: _get_open_cves(package_data)} if _get_open_cves(package_data) else {}
+        return (
+            {package_name: _get_open_cves(package_data)}
+            if _get_open_cves(package_data)
+            else {}
+        )
 
     open_packages: dict[str, dict[str, Any]] = {}
     for current_package, package_data in data.items():
@@ -65,4 +74,4 @@ def main(argv: list[str] | None = None) -> None:
     print(json.dumps(get_open_bugs(package_name), sort_keys=True))
 
 
-__all__ = ["get_open_bugs", "save_package_bugs", "main"]
+__all__ = ["get_open_bugs", "main", "save_package_bugs"]
