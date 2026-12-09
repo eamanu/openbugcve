@@ -1,0 +1,11 @@
+[run]
+branch = True
+source = src
+omit =
+
+[report]
+fail_under = 90
+show_missing = True
+
+[xml]
+output = coverage.xml

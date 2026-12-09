@@ -1,0 +1,50 @@
+name: deploy
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - v[0-9]+\.[0-9]+\.[0-9]+
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DAGGER_NO_NAG: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  documenter_document:
+    name: Documenter document
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - id: check_out_code
+        name: Check out code
+        uses: actions/checkout@v7.0.1
+      - id: documenter_document
+        name: Documenter document
+        uses: "./.github/actions/documenter_document"
+        with:
+          dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          sdk_git_ref_name: "98846ef984bf45e2a8e58bb3563e59526ea9af88"
+          platform: "linux/amd64"
+      - id: upload_artifact
+        name: Upload artifact
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: site/
+      - id: deploy_to_github_pages
+        name: Deploy to GitHub pages
+        uses: actions/deploy-pages@v5.0.1

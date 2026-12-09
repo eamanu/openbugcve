@@ -1,0 +1,31 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - v[0-9]+\.[0-9]+\.[0-9]+
+
+permissions:
+  contents: read
+
+env:
+  DAGGER_NO_NAG: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  builder_publish:
+    name: Builder publish
+    runs-on: ubuntu-latest
+    steps:
+      - id: check_out_code
+        name: Check out code
+        uses: actions/checkout@v7.0.1
+      - id: builder_publish
+        name: Builder publish
+        uses: "./.github/actions/builder_publish"
+        with:
+          dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          sdk_git_ref_name: "98846ef984bf45e2a8e58bb3563e59526ea9af88"
+          platform: "linux/amd64"
+          repository_token: ${{ secrets.REPOSITORY_TOKEN }}
+          repository_url: ${{ secrets.REPOSITORY_URL }}
